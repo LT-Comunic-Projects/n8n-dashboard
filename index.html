@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Seja Violeiro — Painel n8n</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23ea580c'/><text x='4' y='23' font-size='18' font-weight='900' fill='white'>n8</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f8f9fb; --card: #fff; --border: #e5e7eb; --text: #111827;
+    --muted: #6b7280; --light: #9ca3af; --accent: #ea580c; --accent-light: #fb923c;
+    --green: #16a34a; --green-bg: #dcfce7; --red: #dc2626; --red-bg: #fee2e2;
+    --yellow: #ca8a04; --yellow-bg: #fef9c3; --blue: #3b82f6; --blue-bg: #e0e7ff;
+    --radius: 14px; --radius-sm: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+  button { cursor: pointer; font-family: inherit; border: none; background: none; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  a { text-decoration: none; color: inherit; }
+  ::-webkit-scrollbar { width: 5px; } ::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 3px; }
+
+  /* Animations */
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+  .fade-in { animation: fadeIn .35s ease; }
+
+  /* Header */
+  .header { background: var(--card); border-bottom: 1px solid var(--border); padding: 0 28px; height: 56px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 50; }
+  .logo { display: flex; align-items: center; gap: 10px; }
+  .logo-icon { width: 32px; height: 32px; border-radius: 8px; background: linear-gradient(135deg, var(--accent), var(--accent-light)); display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; font-size: 13px; }
+  .logo-text { font-weight: 800; font-size: 16px; }
+  .logo-text span { color: var(--light); font-weight: 500; font-size: 12px; margin-left: 6px; }
+  .header-actions { display: flex; gap: 8px; align-items: center; }
+  .btn { display: inline-flex; align-items: center; gap: 5px; padding: 7px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card); font-size: 12px; font-weight: 600; color: #374151; transition: all .15s; }
+  .btn:hover { background: #f3f4f6; }
+  .btn-accent { border: none; background: var(--accent); color: #fff; }
+  .btn-accent:hover { background: #c2410c; }
+  .btn-green { border: 1px solid var(--border); background: var(--green-bg); color: var(--green); }
+  .btn-red { border: 1px solid var(--border); background: var(--red-bg); color: var(--red); }
+  .spin { animation: spin .8s linear infinite; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 2px; padding: 10px 28px 0; background: var(--card); border-bottom: 1px solid var(--border); }
+  .tab { display: flex; align-items: center; gap: 6px; padding: 9px 18px; font-size: 13px; font-weight: 500; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; transition: all .15s; }
+  .tab:hover { color: var(--text); }
+  .tab.active { font-weight: 700; color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* Content */
+  .content { padding: 24px 28px; max-width: 1100px; margin: 0 auto; }
+
+  /* Metrics */
+  .metrics { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 28px; }
+  .metric { background: var(--card); border-radius: var(--radius); padding: 22px 24px; border: 1px solid var(--border); flex: 1 1 180px; min-width: 155px; transition: box-shadow .2s; }
+  .metric:hover { box-shadow: 0 4px 16px rgba(0,0,0,.06); }
+  .metric-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .metric-label { font-size: 11px; font-weight: 700; color: var(--light); text-transform: uppercase; letter-spacing: .5px; }
+  .metric-value { font-size: 32px; font-weight: 800; color: var(--text); letter-spacing: -1px; line-height: 1; }
+  .metric-sub { font-size: 11px; color: var(--light); margin-top: 8px; font-weight: 500; }
+
+  /* Badge */
+  .badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 99px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px; }
+  .badge-dot { width: 6px; height: 6px; border-radius: 50%; }
+  .badge-green { background: var(--green-bg); color: var(--green); }
+  .badge-green .badge-dot { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .badge-red { background: var(--red-bg); color: var(--red); }
+  .badge-red .badge-dot { background: var(--red); }
+  .badge-yellow { background: var(--yellow-bg); color: var(--yellow); }
+  .badge-yellow .badge-dot { background: var(--yellow); box-shadow: 0 0 6px var(--yellow); }
+  .badge-gray { background: #f3f4f6; color: var(--muted); }
+  .badge-gray .badge-dot { background: var(--light); }
+  .badge-blue { background: var(--blue-bg); color: #4f46e5; }
+  .badge-blue .badge-dot { background: #4f46e5; }
+
+  /* Cards & Lists */
+  .card { background: var(--card); border-radius: var(--radius); border: 1px solid var(--border); overflow: hidden; }
+  .section-title { font-size: 15px; font-weight: 700; margin-bottom: 14px; color: #374151; }
+  .list-row { display: flex; align-items: center; justify-content: space-between; padding: 13px 18px; border-bottom: 1px solid #f3f4f6; transition: background .1s; }
+  .list-row:last-child { border-bottom: none; }
+  .list-row:hover { background: #fafafa; }
+  .row-info { flex: 1; min-width: 0; }
+  .row-name { font-weight: 600; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row-meta { font-size: 11px; color: var(--light); margin-top: 2px; }
+  .empty { padding: 36px; text-align: center; color: var(--light); font-size: 13px; }
+
+  /* Workflow cards */
+  .wf-card { background: var(--card); border-radius: 12px; border: 1px solid var(--border); padding: 16px 20px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; transition: box-shadow .2s; margin-bottom: 8px; }
+  .wf-card:hover { box-shadow: 0 2px 12px rgba(0,0,0,.04); }
+  .wf-info { flex: 1; min-width: 160px; }
+  .wf-name { font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .wf-meta { font-size: 11px; color: var(--light); }
+  .wf-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+  /* Execution table */
+  .exec-header { display: grid; grid-template-columns: 1fr 100px 150px 150px; padding: 10px 18px; background: #f9fafb; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; border-bottom: 1px solid var(--border); }
+  .exec-row { display: grid; grid-template-columns: 1fr 100px 150px 150px; padding: 12px 18px; border-bottom: 1px solid #f3f4f6; align-items: center; font-size: 13px; transition: background .1s; }
+  .exec-row:hover { background: #fafafa; }
+  .exec-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .exec-date { font-size: 12px; color: var(--muted); }
+
+  /* Error */
+  .error-box { background: var(--red-bg); border: 1px solid #fecaca; border-radius: 12px; padding: 16px 20px; margin-bottom: 20px; display: flex; gap: 12px; color: var(--red); font-size: 13px; font-weight: 600; align-items: flex-start; }
+  .error-detail { font-weight: 400; font-size: 12px; margin-top: 4px; color: #991b1b; }
+
+  /* Loading */
+  .loading { text-align: center; padding: 60px; color: var(--light); }
+  .loading-icon { font-size: 36px; margin-bottom: 12px; }
+  .loading-text { font-weight: 600; font-size: 14px; }
+  .loading-sub { font-size: 12px; margin-top: 8px; color: #b0b0b0; }
+
+  /* Search */
+  .search { flex: 1 1 220px; padding: 9px 14px; border-radius: var(--radius-sm); border: 1px solid #d1d5db; font-size: 13px; outline: none; background: var(--card); font-family: inherit; transition: border .15s; }
+  .search:focus { border-color: var(--accent); }
+
+  /* Toast */
+  .toast { position: fixed; bottom: 20px; right: 20px; z-index: 999; color: #fff; padding: 12px 20px; border-radius: 12px; font-size: 13px; font-weight: 600; box-shadow: 0 8px 24px rgba(0,0,0,.2); animation: slideUp .25s ease; }
+  .toast-ok { background: var(--green); }
+  .toast-err { background: var(--red); }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .header { padding: 0 16px; }
+    .tabs { padding: 10px 16px 0; }
+    .content { padding: 16px; }
+    .exec-header, .exec-row { grid-template-columns: 1fr 80px; }
+    .exec-header > :nth-child(3), .exec-header > :nth-child(4),
+    .exec-row > :nth-child(3), .exec-row > :nth-child(4) { display: none; }
+    .wf-card { flex-direction: column; align-items: flex-start; }
+    .wf-actions { width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="header">
+  <div class="logo">
+    <div class="logo-icon">n8</div>
+    <div class="logo-text">Seja Violeiro<span>Painel n8n</span></div>
+  </div>
+  <div class="header-actions">
+    <a href="https://workflows.sejavioleiro.com" target="_blank" class="btn">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+      Abrir n8n
+    </a>
+    <button class="btn" onclick="loadData()" id="refreshBtn">
+      <svg id="refreshIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+      Atualizar
+    </button>
+  </div>
+</header>
+
+<!-- Tabs -->
+<nav class="tabs">
+  <button class="tab active" data-tab="dash" onclick="switchTab('dash', this)">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    Dashboard
+  </button>
+  <button class="tab" data-tab="wf" onclick="switchTab('wf', this)">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+    Workflows
+  </button>
+  <button class="tab" data-tab="ex" onclick="switchTab('ex', this)">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+    Execuções
+  </button>
+</nav>
+
+<!-- Content -->
+<main class="content" id="content">
+  <div class="loading fade-in">
+    <div class="loading-icon">⚡</div>
+    <div class="loading-text">Conectando ao n8n...</div>
+    <div class="loading-sub">Buscando dados via webhook</div>
+  </div>
+</main>
+
+<!-- Toast container -->
+<div id="toastContainer"></div>
+
+<script>
+const WEBHOOK_DATA = "https://webhooks.sejavioleiro.com/webhook/dashboard-data";
+const WEBHOOK_ACTION = "https://webhooks.sejavioleiro.com/webhook/dashboard-action";
+const N8N_BASE = "https://workflows.sejavioleiro.com";
+
+let workflows = [];
+let executions = [];
+let currentTab = "dash";
+let searchTerm = "";
+
+// ─── Helpers ────────────────────────────────────────
+function fmt(d) {
+  if (!d) return "—";
+  const dt = new Date(d);
+  return dt.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "2-digit" }) + " " +
+    dt.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+}
+
+function badgeClass(status, active) {
+  if (active === true || status === "success") return "badge-green";
+  if (status === "error" || status === "failed" || status === "crashed") return "badge-red";
+  if (status === "running") return "badge-yellow";
+  if (status === "waiting" || status === "new") return "badge-blue";
+  if (active === false) return "badge-gray";
+  return "badge-gray";
+}
+
+function badgeLabel(status, active) {
+  if (active !== undefined) return active ? "ativo" : "inativo";
+  return status || "?";
+}
+
+function showToast(msg, type) {
+  const c = document.getElementById("toastContainer");
+  const t = document.createElement("div");
+  t.className = `toast toast-${type}`;
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+
+// ─── Data Loading ───────────────────────────────────
+async function loadData() {
+  const icon = document.getElementById("refreshIcon");
+  const btn = document.getElementById("refreshBtn");
+  icon.classList.add("spin");
+  btn.disabled = true;
+
+  try {
+    const res = await fetch(WEBHOOK_DATA);
+    if (!res.ok) throw new Error(`Erro ${res.status}`);
+    const data = await res.json();
+    workflows = data.workflows || [];
+    executions = data.executions || [];
+    render();
+  } catch (e) {
+    document.getElementById("content").innerHTML = `
+      <div class="error-box fade-in">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        <div>
+          <div>Erro ao conectar</div>
+          <div class="error-detail">${e.message}. Verifique se o workflow "API Proxy - Dashboard" está ativo no n8n.</div>
+        </div>
+      </div>`;
+  }
+
+  icon.classList.remove("spin");
+  btn.disabled = false;
+}
+
+// ─── Actions ────────────────────────────────────────
+async function toggleWf(id, active, name) {
+  try {
+    await fetch(WEBHOOK_ACTION, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ workflowId: id, action: active ? "deactivate" : "activate" })
+    });
+    showToast(`"${name}" ${active ? "desativado" : "ativado"}!`, "ok");
+    setTimeout(loadData, 1500);
+  } catch (e) {
+    showToast(`Erro: ${e.message}`, "err");
+  }
+}
+
+async function runWf(id, name) {
+  try {
+    await fetch(WEBHOOK_ACTION, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ workflowId: id, action: "run" })
+    });
+    showToast(`"${name}" executado!`, "ok");
+    setTimeout(loadData, 2500);
+  } catch (e) {
+    showToast(`Erro: ${e.message}`, "err");
+  }
+}
+
+// ─── Tab Switching ──────────────────────────────────
+function switchTab(tab, el) {
+  currentTab = tab;
+  document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+  el.classList.add("active");
+  render();
+}
+
+// ─── Search ─────────────────────────────────────────
+function onSearch(val) {
+  searchTerm = val.toLowerCase();
+  render();
+}
+
+// ─── Render ─────────────────────────────────────────
+function render() {
+  const c = document.getElementById("content");
+  const total = workflows.length;
+  const actv = workflows.filter(w => w.active).length;
+  const ok = executions.filter(e => e.status === "success").length;
+  const fail = executions.filter(e => e.status === "error" || e.status === "failed" || e.status === "crashed").length;
+  const rate = executions.length ? Math.round(ok / executions.length * 100) : 0;
+
+  if (currentTab === "dash") {
+    c.innerHTML = `
+      <div class="fade-in">
+        <div class="metrics">
+          <div class="metric">
+            <div class="metric-header"><span class="metric-label">Workflows</span></div>
+            <div class="metric-value">${total}</div>
+            <div class="metric-sub">${actv} ativos</div>
+          </div>
+          <div class="metric">
+            <div class="metric-header"><span class="metric-label">Ativos</span></div>
+            <div class="metric-value">${actv}</div>
+            <div class="metric-sub">${total - actv} inativos</div>
+          </div>
+          <div class="metric">
+            <div class="metric-header"><span class="metric-label">Execuções</span></div>
+            <div class="metric-value">${executions.length}</div>
+            <div class="metric-sub">últimas 50</div>
+          </div>
+          <div class="metric">
+            <div class="metric-header"><span class="metric-label">Sucesso</span></div>
+            <div class="metric-value" style="color:${rate >= 80 ? 'var(--green)' : 'var(--red)'}">${rate}%</div>
+            <div class="metric-sub">${fail} erro${fail !== 1 ? 's' : ''}</div>
+          </div>
+        </div>
+        <div class="section-title">Atividade Recente</div>
+        <div class="card">
+          ${executions.slice(0, 10).map(ex => {
+            const wf = workflows.find(w => String(w.id) === String(ex.workflowId));
+            return `<div class="list-row">
+              <div class="row-info">
+                <div class="row-name">${wf?.name || 'Workflow #' + ex.workflowId}</div>
+                <div class="row-meta">${fmt(ex.startedAt)}</div>
+              </div>
+              <span class="badge ${badgeClass(ex.status)}"><span class="badge-dot"></span>${ex.status || '?'}</span>
+            </div>`;
+          }).join('') || '<div class="empty">Nenhuma execução encontrada</div>'}
+        </div>
+      </div>`;
+  }
+
+  else if (currentTab === "wf") {
+    const filtered = workflows.filter(w => w.name?.toLowerCase().includes(searchTerm));
+    c.innerHTML = `
+      <div class="fade-in">
+        <div style="display:flex;gap:10px;margin-bottom:18px;align-items:center">
+          <input class="search" placeholder="Buscar workflow..." value="${searchTerm}" oninput="onSearch(this.value)">
+          <span style="font-size:12px;color:var(--light);font-weight:500;white-space:nowrap">${filtered.length} workflow${filtered.length !== 1 ? 's' : ''}</span>
+        </div>
+        ${filtered.map(wf => `
+          <div class="wf-card">
+            <div class="wf-info">
+              <div class="wf-name">
+                ${wf.name}
+                <span class="badge ${wf.active ? 'badge-green' : 'badge-gray'}"><span class="badge-dot"></span>${wf.active ? 'ativo' : 'inativo'}</span>
+              </div>
+              <div class="wf-meta">ID: ${wf.id} · ${fmt(wf.updatedAt)}</div>
+            </div>
+            <div class="wf-actions">
+              <button class="btn ${wf.active ? 'btn-red' : 'btn-green'}" onclick="toggleWf('${wf.id}', ${wf.active}, '${wf.name.replace(/'/g, "\\'")}')">
+                ${wf.active ? '✕ Desativar' : '✓ Ativar'}
+              </button>
+              <button class="btn btn-accent" onclick="runWf('${wf.id}', '${wf.name.replace(/'/g, "\\'")}')">
+                ▶ Executar
+              </button>
+              <a href="${N8N_BASE}/workflow/${wf.id}" target="_blank" class="btn">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+              </a>
+            </div>
+          </div>
+        `).join('') || '<div class="empty">Nenhum workflow encontrado</div>'}
+      </div>`;
+  }
+
+  else if (currentTab === "ex") {
+    c.innerHTML = `
+      <div class="fade-in">
+        <div style="display:flex;gap:10px;margin-bottom:18px;align-items:center">
+          <span style="font-size:13px;font-weight:700;color:#374151">Últimas ${executions.length} execuções</span>
+          ${fail > 0 ? `<span class="badge badge-red"><span class="badge-dot"></span>${fail} erro${fail !== 1 ? 's' : ''}</span>` : ''}
+          ${ok > 0 ? `<span class="badge badge-green"><span class="badge-dot"></span>${ok} sucesso</span>` : ''}
+        </div>
+        <div class="card">
+          <div class="exec-header">
+            <span>Workflow</span><span>Status</span><span>Início</span><span>Fim</span>
+          </div>
+          ${executions.map(ex => {
+            const wf = workflows.find(w => String(w.id) === String(ex.workflowId));
+            return `<div class="exec-row">
+              <span class="exec-name">${wf?.name || '#' + ex.workflowId}</span>
+              <span class="badge ${badgeClass(ex.status)}"><span class="badge-dot"></span>${ex.status || '?'}</span>
+              <span class="exec-date">${fmt(ex.startedAt)}</span>
+              <span class="exec-date">${fmt(ex.stoppedAt)}</span>
+            </div>`;
+          }).join('') || '<div class="empty">Nenhuma execução encontrada</div>'}
+        </div>
+      </div>`;
+  }
+}
+
+// ─── Init ───────────────────────────────────────────
+loadData();
+</script>
+</body>
+</html>
